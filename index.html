@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Garvi Bus Simulator 3D — Gujarat Edition</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #0d131a;
+      color: #f8fafc;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Overlay Menu */
+    #menuOverlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top, rgba(20, 35, 55, 0.85), rgba(8, 12, 18, 0.96));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+      overflow-y: auto;
+    }
+    .menu-card {
+      width: min(94vw, 560px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .title {
+      text-align: center;
+      font-size: 26px;
+      font-weight: 800;
+      color: #fbbf24;
+      letter-spacing: 0.5px;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 4px;
+      margin-bottom: 16px;
+    }
+    .wallet {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .section-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #cbd5e1;
+      margin: 12px 0 6px;
+      font-weight: 700;
+    }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      width: 100%;
+      margin-top: 14px;
+      font-size: 15px;
+    }
+    .btn-mode {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid rgba(148,163,184,0.25);
+    }
+    .btn-mode.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .btn-small {
+      padding: 8px 10px;
+      font-size: 12px;
+      background: #1e293b;
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      gap: 10px;
+    }
+    .hud-box {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      pointer-events: auto;
+    }
+    .hud-box b { color: #fbbf24; }
+
+    /* Mobile Controls */
+    #controls {
+      position: fixed;
+      bottom: 18px;
+      left: 16px;
+      right: 16px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-end;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .ctrl-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .ctrl-btn {
+      width: 62px;
+      height: 62px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15, 23, 42, 0.72);
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .ctrl-btn:active { background: rgba(245, 158, 11, 0.85); color: #0f172a; }
+    .ctrl-gas { width: 72px; height: 72px; background: rgba(22, 163, 74, 0.72); }
+    .ctrl-brake { width: 64px; height: 64px; background: rgba(220, 38, 38, 0.72); }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- MAIN MENU -->
+  <div id="menuOverlay">
+    <div class="menu-card">
+      <div class="title">🚌 Garvi Bus Simulator 3D</div>
+      <div class="subtitle">Gujarat Highway Edition • Day/Night • Weather • EV & Fuel</div>
+
+      <div class="wallet">
+        <span>💰 Balance: <b id="moneyText">₹50,000</b></span>
+        <span>⚡ Bus: <b id="busNameText">GSRTC Classic</b></span>
+      </div>
+
+      <div class="section-label">1. Select Game Mode</div>
+      <div class="grid-2">
+        <button class="btn btn-mode active" data-mode="career">🚌 Career Mode</button>
+        <button class="btn btn-mode" data-mode="courier">📦 Courier Mode</button>
+      </div>
+      <button class="btn btn-mode" data-mode="multiplayer" style="width:100%; margin-top:8px;">👥 Multiplayer (Room ID)</button>
+
+      <div id="roomBox" style="display:none; margin-top:10px;">
+        <div class="section-label">Multiplayer Room ID (Share with Friend)</div>
+        <div class="grid-2">
+          <input type="text" id="roomIdInput" placeholder="e.g. GJ01-4582" />
+          <button class="btn btn-small" id="genRoomBtn">Generate Unique ID</button>
+        </div>
+      </div>
+
+      <div class="section-label">2. Select Gujarat Route</div>
+      <select id="routeSelect">
+        <option value="amd-vad">Ahmedabad → Vadodara (NE-1 Expressway • 110 km)</option>
+        <option value="amd-raj">Ahmedabad → Rajkot (NH-47 • 215 km)</option>
+        <option value="vad-sur">Vadodara → Surat (NH-48 • 155 km)</option>
+        <option value="raj-dwk">Rajkot → Dwarka (Coastal Highway • 225 km)</option>
+      </select>
+
+      <div class="section-label">3. Time & Weather</div>
+      <div class="grid-2">
+        <select id="timeSelect">
+          <option value="day">☀️ Day</option>
+          <option value="sunset">🌅 Sunset</option>
+          <option value="night">🌙 Night</option>
+        </select>
+        <select id="weatherSelect">
+          <option value="clear">🌤️ Clear</option>
+          <option value="rain">🌧️ Rain</option>
+          <option value="fog">🌫️ Fog</option>
+        </select>
+      </div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <button class="btn btn-small" id="upgradeEvBtn">⚡ Upgrade to EV (₹25,000)</button>
+        <button class="btn btn-small" id="repairBtn">🔧 Repair Bus (₹2,000)</button>
+      </div>
+
+      <button class="btn btn-primary" id="startBtn">▶ Start Driving</button>
+    </div>
+  </div>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud">
+    <div class="hud-box">
+      <div>Route: <b id="hudRoute">-</b></div>
+      <div>Mode: <b id="hudMode">Career</b> <span id="hudRoom"></span></div>
+      <div>Distance Left: <b id="hudDist">0 km</b></div>
+    </div>
+    <div class="hud-box" style="text-align:right;">
+      <div>Speed: <b id="hudSpeed">0 km/h</b></div>
+      <div><span id="fuelLabel">⛽ Fuel</span>: <b id="hudFuel">100%</b></div>
+      <div>Condition: <b id="hudHealth">100%</b></div>
+      <button class="btn btn-small" id="exitMenuBtn" style="margin-top:6px;">Menu</button>
+    </div>
+  </div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="controls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btnLeft">◀</button>
+      <button class="ctrl-btn" id="btnRight">▶</button>
+      <button class="ctrl-btn" id="btnHorn" title="Horn">📢</button>
+    </div>
+    <div class="ctrl-group">
+      <button class="ctrl-btn ctrl-brake" id="btnBrake">■</button>
+      <button class="ctrl-btn ctrl-gas" id="btnGas">▲</button>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
